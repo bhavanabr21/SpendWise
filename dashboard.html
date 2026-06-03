@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>SpendWise Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', Arial, sans-serif; background: #f0f2f5; margin: 0; padding: 20px; }
+        .container { max-width: 900px; margin: 0 auto; }
+        h1 { color: #1a3c5e; text-align: center; }
+        .card { background: white; border-radius: 12px; padding: 24px; margin: 16px 0; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+        .search-box { display: flex; gap: 10px; }
+        input { flex: 1; padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 16px; }
+        button { padding: 12px 24px; background: #1a3c5e; color: white; border: none; border-radius: 8px; font-size: 16px; cursor: pointer; }
+        button:hover { background: #2a5c8e; }
+        button.secondary { background: #eef7ff; color: #1a3c5e; border: 1px solid #1a3c5e; }
+        .advice { background: #eef7ff; border-left: 4px solid #1a3c5e; padding: 16px; border-radius: 6px; white-space: pre-wrap; line-height: 1.6; margin-bottom: 12px; }
+        .loading { text-align: center; color: #888; padding: 20px; }
+        .stat { display: inline-block; margin-right: 30px; }
+        .stat-value { font-size: 28px; font-weight: bold; color: #1a3c5e; }
+        .stat-label { color: #888; font-size: 14px; }
+        #numbersCard { display: none; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>💰 SpendWise Dashboard</h1>
+
+    <div class="card">
+        <div class="search-box">
+            <input type="text" id="cardInput" placeholder="Enter card number" value="2703186189652095">
+            <button onclick="loadData()">Analyze</button>
+        </div>
+    </div>
+
+    <div id="loading" class="loading" style="display:none;">Analyzing transactions...</div>
+
+    <div id="results" style="display:none;">
+        <!-- Chart leads -->
+        <div class="card">
+            <h3>📊 Your Spending at a Glance</h3>
+            <canvas id="chart"></canvas>
+        </div>
+
+        <!-- High-level AI advice -->
+        <div class="card">
+            <h3>🤖 AI Financial Advice</h3>
+            <div id="advice" class="advice">Loading advice...</div>
+            <button class="secondary" onclick="showNumbers()">📈 Show me the numbers</button>
+        </div>
+
+        <!-- Numbers revealed only on request -->
+        <div class="card" id="numbersCard">
+            <h3>📋 The Details</h3>
+            <div class="stat">
+                <div class="stat-value" id="totalSpent">-</div>
+                <div class="stat-label">Total Spent</div>
+            </div>
+            <div class="stat">
+                <div class="stat-value" id="txnCount">-</div>
+                <div class="stat-label">Transactions</div>
+            </div>
+            <div id="detailedAdvice" class="advice" style="margin-top:16px;">Loading detailed breakdown...</div>
+        </div>
+    </div>
+</div>
+
+<script>
+let chart = null;
+let currentCard = null;
+let spendingData = null;
+
+async function loadData() {
+    const card = document.getElementById('cardInput').value;
+    currentCard = card;
+    document.getElementById('loading').style.display = 'block';
+    document.getElementById('results').style.display = 'none';
+    document.getElementById('numbersCard').style.display = 'none';
+
+    // Get spending data (used for chart)
+    const spendingRes = await fetch(`/spending/${card}`);
+    spendingData = await spendingRes.json();
+
+    if (spendingData.error) {
+        document.getElementById('loading').innerText = spendingData.error;
+        return;
+    }
+
+    // Draw chart FIRST — pictorial leads
+    const labels = spendingData.breakdown.map(b => b.category);
+    const amounts = spendingData.breakdown.map(b => b.amount);
+
+    if (chart) chart.destroy();
+    chart = new Chart(document.getElementById('chart'), {
+        type: 'doughnut',
+        data: {
+            labels: labels,
+            datasets: [{
+                data: amounts,
+                backgroundColor: ['#1a3c5e','#2a5c8e','#3a7cbe','#5a9cde','#7abcfe','#9adcff','#b0e0e6','#add8e6','#87ceeb','#4682b4','#5f9ea0','#6495ed','#00bfff','#1e90ff']
+            }]
+        },
+        options: { plugins: { legend: { position: 'right' } } }
+    });
+
+    document.getElementById('results').style.display = 'block';
+    document.getElementById('loading').style.display = 'none';
+
+    // High-level advice — NO numbers
+    document.getElementById('advice').innerText = 'Loading AI advice...';
+    const insightsRes = await fetch(`/insights/${card}`);
+    const insights = await insightsRes.json();
+    document.getElementById('advice').innerText = insights.ai_advice;
+}
+
+async function showNumbers() {
+    document.getElementById('numbersCard').style.display = 'block';
+
+    // Fill stats from data we already have
+    document.getElementById('totalSpent').innerText = '$' + spendingData.total_spent.toLocaleString();
+    document.getElementById('txnCount').innerText = spendingData.transaction_count.toLocaleString();
+
+    // Get detailed AI advice WITH numbers
+    document.getElementById('detailedAdvice').innerText = 'Loading detailed breakdown...';
+    const res = await fetch(`/insights/${currentCard}?detailed=true`);
+    const data = await res.json();
+    document.getElementById('detailedAdvice').innerText = data.ai_advice;
+}
+</script>
+</body>
+</html>
