@@ -1,129 +1,228 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>SpendWise Dashboard</title>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <style>
-        body { font-family: 'Segoe UI', Arial, sans-serif; background: #f0f2f5; margin: 0; padding: 20px; }
-        .container { max-width: 900px; margin: 0 auto; }
-        h1 { color: #1a3c5e; text-align: center; }
-        .card { background: white; border-radius: 12px; padding: 24px; margin: 16px 0; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
-        .search-box { display: flex; gap: 10px; }
-        input { flex: 1; padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 16px; }
-        button { padding: 12px 24px; background: #1a3c5e; color: white; border: none; border-radius: 8px; font-size: 16px; cursor: pointer; }
-        button:hover { background: #2a5c8e; }
-        button.secondary { background: #eef7ff; color: #1a3c5e; border: 1px solid #1a3c5e; }
-        .advice { background: #eef7ff; border-left: 4px solid #1a3c5e; padding: 16px; border-radius: 6px; white-space: pre-wrap; line-height: 1.6; margin-bottom: 12px; }
-        .loading { text-align: center; color: #888; padding: 20px; }
-        .stat { display: inline-block; margin-right: 30px; }
-        .stat-value { font-size: 28px; font-weight: bold; color: #1a3c5e; }
-        .stat-label { color: #888; font-size: 14px; }
-        #numbersCard { display: none; }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SpendWise</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --surface: #131927;
+    --surface-2: #1a2234;
+    --line: #232c42;
+    --text: #e8edf7;
+    --muted: #8a96b0;
+    --accent: #4ade80;
+    --accent-2: #38bdf8;
+    --accent-glow: rgba(74, 222, 128, 0.15);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Outfit', sans-serif;
+    background: var(--bg);
+    background-image: radial-gradient(circle at 20% 0%, rgba(56,189,248,0.08), transparent 40%),
+                      radial-gradient(circle at 80% 100%, rgba(74,222,128,0.06), transparent 40%);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 32px 20px;
+  }
+  .container { max-width: 1100px; margin: 0 auto; }
+
+  .header { display: flex; align-items: center; gap: 14px; margin-bottom: 8px; }
+  .logo {
+    width: 44px; height: 44px; border-radius: 12px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; box-shadow: 0 8px 24px var(--accent-glow);
+  }
+  h1 { font-family: 'Sora', sans-serif; font-size: 28px; font-weight: 800; letter-spacing: -0.5px; }
+  .tagline { color: var(--muted); font-size: 15px; margin-bottom: 28px; margin-left: 58px; }
+
+  .search-bar {
+    display: flex; gap: 12px; background: var(--surface);
+    border: 1px solid var(--line); border-radius: 16px; padding: 8px;
+    margin-bottom: 28px;
+  }
+  .search-bar input {
+    flex: 1; background: transparent; border: none; outline: none;
+    color: var(--text); font-size: 16px; font-family: 'Outfit'; padding: 12px 16px;
+  }
+  .search-bar input::placeholder { color: var(--muted); }
+  .btn {
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: #06210f; border: none; border-radius: 12px; padding: 12px 28px;
+    font-family: 'Sora'; font-weight: 700; font-size: 15px; cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .btn:hover { transform: translateY(-1px); box-shadow: 0 8px 20px var(--accent-glow); }
+
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 820px) { .grid { grid-template-columns: 1fr; } }
+
+  .panel {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: 20px; padding: 26px;
+    animation: rise 0.5s ease backwards;
+  }
+  @keyframes rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+  .panel h3 {
+    font-family: 'Sora'; font-size: 16px; font-weight: 600;
+    margin-bottom: 18px; display: flex; align-items: center; gap: 8px;
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+
+  .stats { display: flex; gap: 28px; margin-bottom: 20px; }
+  .stat-value { font-family: 'Sora'; font-size: 30px; font-weight: 800; background: linear-gradient(135deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .stat-label { color: var(--muted); font-size: 13px; margin-top: 2px; }
+
+  /* Chat */
+  .chat-window { display: flex; flex-direction: column; height: 420px; }
+  .messages { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding-right: 6px; }
+  .messages::-webkit-scrollbar { width: 6px; }
+  .messages::-webkit-scrollbar-thumb { background: var(--line); border-radius: 3px; }
+  .msg { max-width: 85%; padding: 14px 16px; border-radius: 16px; font-size: 14.5px; line-height: 1.6; white-space: pre-wrap; }
+  .msg.ai { background: var(--surface-2); border: 1px solid var(--line); border-bottom-left-radius: 4px; align-self: flex-start; }
+  .msg.user { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #06210f; border-bottom-right-radius: 4px; align-self: flex-end; font-weight: 500; }
+  .typing { display: flex; gap: 4px; padding: 16px; }
+  .typing span { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); animation: blink 1.2s infinite; }
+  .typing span:nth-child(2) { animation-delay: 0.2s; }
+  .typing span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes blink { 0%,60%,100% { opacity: 0.3; } 30% { opacity: 1; } }
+  .chat-input { display: flex; gap: 10px; margin-top: 16px; }
+  .chat-input input {
+    flex: 1; background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px;
+    padding: 12px 16px; color: var(--text); font-family: 'Outfit'; font-size: 14px; outline: none;
+  }
+  .chat-input input:focus { border-color: var(--accent); }
+  .send-btn { background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; width: 46px; cursor: pointer; color: var(--accent); font-size: 18px; transition: 0.15s; }
+  .send-btn:hover { background: var(--accent); color: #06210f; }
+
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .chip { background: var(--surface-2); border: 1px solid var(--line); color: var(--muted); padding: 7px 14px; border-radius: 20px; font-size: 13px; cursor: pointer; transition: 0.15s; }
+  .chip:hover { border-color: var(--accent); color: var(--accent); }
+
+  .loading-state, #placeholder { text-align: center; color: var(--muted); padding: 60px 20px; }
+  .hidden { display: none; }
+</style>
 </head>
 <body>
 <div class="container">
-    <h1>💰 SpendWise Dashboard</h1>
+  <div class="header">
+    <div class="logo">💸</div>
+    <h1>SpendWise</h1>
+  </div>
+  <p class="tagline">AI-powered spending intelligence</p>
 
-    <div class="card">
-        <div class="search-box">
-            <input type="text" id="cardInput" placeholder="Enter card number" value="2703186189652095">
-            <button onclick="loadData()">Analyze</button>
+  <div class="search-bar">
+    <input type="text" id="cardInput" placeholder="Enter card number…" value="2703186189652095">
+    <button class="btn" onclick="analyze()">Analyze</button>
+  </div>
+
+  <div id="placeholder">Enter a card number above to see your spending breakdown and chat with your AI advisor.</div>
+  <div id="loading" class="loading-state hidden">Crunching your transactions…</div>
+
+  <div id="results" class="hidden">
+    <div class="grid">
+      <div class="panel" style="animation-delay: 0.05s">
+        <h3><span class="dot"></span> Spending Breakdown</h3>
+        <canvas id="chart"></canvas>
+      </div>
+
+      <div class="panel" style="animation-delay: 0.15s">
+        <h3><span class="dot"></span> AI Advisor</h3>
+        <div class="chat-window">
+          <div class="messages" id="messages"></div>
+          <div class="chat-input">
+            <input type="text" id="chatInput" placeholder="Ask about your spending…" onkeydown="if(event.key==='Enter')sendChat()">
+            <button class="send-btn" onclick="sendChat()">→</button>
+          </div>
+          <div class="chips">
+            <div class="chip" onclick="quickAsk('Show me the numbers')">📊 Show me the numbers</div>
+            <div class="chip" onclick="quickAsk('Where can I save the most?')">💰 Where can I save?</div>
+          </div>
         </div>
+      </div>
     </div>
-
-    <div id="loading" class="loading" style="display:none;">Analyzing transactions...</div>
-
-    <div id="results" style="display:none;">
-        <!-- Chart leads -->
-        <div class="card">
-            <h3>📊 Your Spending at a Glance</h3>
-            <canvas id="chart"></canvas>
-        </div>
-
-        <!-- High-level AI advice -->
-        <div class="card">
-            <h3>🤖 AI Financial Advice</h3>
-            <div id="advice" class="advice">Loading advice...</div>
-            <button class="secondary" onclick="showNumbers()">📈 Show me the numbers</button>
-        </div>
-
-        <!-- Numbers revealed only on request -->
-        <div class="card" id="numbersCard">
-            <h3>📋 The Details</h3>
-            <div class="stat">
-                <div class="stat-value" id="totalSpent">-</div>
-                <div class="stat-label">Total Spent</div>
-            </div>
-            <div class="stat">
-                <div class="stat-value" id="txnCount">-</div>
-                <div class="stat-label">Transactions</div>
-            </div>
-            <div id="detailedAdvice" class="advice" style="margin-top:16px;">Loading detailed breakdown...</div>
-        </div>
-    </div>
+  </div>
 </div>
 
 <script>
-let chart = null;
-let currentCard = null;
-let spendingData = null;
+let chart = null, currentCard = null, spendingData = null;
 
-async function loadData() {
-    const card = document.getElementById('cardInput').value;
-    currentCard = card;
-    document.getElementById('loading').style.display = 'block';
-    document.getElementById('results').style.display = 'none';
-    document.getElementById('numbersCard').style.display = 'none';
+async function analyze() {
+  currentCard = document.getElementById('cardInput').value;
+  document.getElementById('placeholder').classList.add('hidden');
+  document.getElementById('results').classList.add('hidden');
+  document.getElementById('loading').classList.remove('hidden');
 
-    // Get spending data (used for chart)
-    const spendingRes = await fetch(`/spending/${card}`);
-    spendingData = await spendingRes.json();
+  const res = await fetch(`/spending/${currentCard}`);
+  spendingData = await res.json();
+  if (spendingData.error) {
+    document.getElementById('loading').innerText = spendingData.error;
+    return;
+  }
 
-    if (spendingData.error) {
-        document.getElementById('loading').innerText = spendingData.error;
-        return;
+  const labels = spendingData.breakdown.map(b => b.category);
+  const amounts = spendingData.breakdown.map(b => b.amount);
+  const palette = ['#4ade80','#38bdf8','#22d3ee','#818cf8','#a78bfa','#f472b6','#fb923c','#facc15','#34d399','#60a5fa','#2dd4bf','#c084fc','#f87171','#fbbf24'];
+
+  if (chart) chart.destroy();
+  chart = new Chart(document.getElementById('chart'), {
+    type: 'doughnut',
+    data: { labels, datasets: [{ data: amounts, backgroundColor: palette, borderColor: '#131927', borderWidth: 2 }] },
+    options: {
+      cutout: '62%',
+      plugins: { legend: { position: 'bottom', labels: { color: '#8a96b0', font: { size: 11, family: 'Outfit' }, padding: 10, boxWidth: 12 } } }
     }
+  });
 
-    // Draw chart FIRST — pictorial leads
-    const labels = spendingData.breakdown.map(b => b.category);
-    const amounts = spendingData.breakdown.map(b => b.amount);
+  document.getElementById('loading').classList.add('hidden');
+  document.getElementById('results').classList.remove('hidden');
 
-    if (chart) chart.destroy();
-    chart = new Chart(document.getElementById('chart'), {
-        type: 'doughnut',
-        data: {
-            labels: labels,
-            datasets: [{
-                data: amounts,
-                backgroundColor: ['#1a3c5e','#2a5c8e','#3a7cbe','#5a9cde','#7abcfe','#9adcff','#b0e0e6','#add8e6','#87ceeb','#4682b4','#5f9ea0','#6495ed','#00bfff','#1e90ff']
-            }]
-        },
-        options: { plugins: { legend: { position: 'right' } } }
-    });
-
-    document.getElementById('results').style.display = 'block';
-    document.getElementById('loading').style.display = 'none';
-
-    // High-level advice — NO numbers
-    document.getElementById('advice').innerText = 'Loading AI advice...';
-    const insightsRes = await fetch(`/insights/${card}`);
-    const insights = await insightsRes.json();
-    document.getElementById('advice').innerText = insights.ai_advice;
+  // reset chat and load high-level advice
+  document.getElementById('messages').innerHTML = '';
+  addTyping();
+  const insRes = await fetch(`/insights/${currentCard}`);
+  const ins = await insRes.json();
+  removeTyping();
+  addMessage(ins.ai_advice, 'ai');
 }
 
-async function showNumbers() {
-    document.getElementById('numbersCard').style.display = 'block';
+function addMessage(text, who) {
+  const m = document.createElement('div');
+  m.className = 'msg ' + who;
+  m.innerText = text;
+  document.getElementById('messages').appendChild(m);
+  const box = document.getElementById('messages');
+  box.scrollTop = box.scrollHeight;
+}
+function addTyping() {
+  const t = document.createElement('div');
+  t.className = 'msg ai typing'; t.id = 'typing';
+  t.innerHTML = '<span></span><span></span><span></span>';
+  document.getElementById('messages').appendChild(t);
+  const box = document.getElementById('messages'); box.scrollTop = box.scrollHeight;
+}
+function removeTyping() { const t = document.getElementById('typing'); if (t) t.remove(); }
 
-    // Fill stats from data we already have
-    document.getElementById('totalSpent').innerText = '$' + spendingData.total_spent.toLocaleString();
-    document.getElementById('txnCount').innerText = spendingData.transaction_count.toLocaleString();
+function quickAsk(text) { document.getElementById('chatInput').value = text; sendChat(); }
 
-    // Get detailed AI advice WITH numbers
-    document.getElementById('detailedAdvice').innerText = 'Loading detailed breakdown...';
-    const res = await fetch(`/insights/${currentCard}?detailed=true`);
-    const data = await res.json();
-    document.getElementById('detailedAdvice').innerText = data.ai_advice;
+async function sendChat() {
+  const input = document.getElementById('chatInput');
+  const q = input.value.trim();
+  if (!q) return;
+  addMessage(q, 'user');
+  input.value = '';
+  addTyping();
+
+  // if user asks for numbers/savings, hit the detailed endpoint
+  const wantsNumbers = /number|saving|detail|how much|figure|amount/i.test(q);
+  const res = await fetch(`/insights/${currentCard}?detailed=${wantsNumbers}`);
+  const data = await res.json();
+  removeTyping();
+  addMessage(data.ai_advice, 'ai');
 }
 </script>
 </body>
